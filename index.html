@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Método Simplex - Solver</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .config-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 0.95em;
+        }
+
+        input, select {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: all 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .objetivo-section {
+            background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+
+        .objetivo-section h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .objetivo-inputs {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .objetivo-inputs span {
+            font-weight: 600;
+            color: #555;
+        }
+
+        .coef-input {
+            width: 80px;
+        }
+
+        .op-select {
+            width: 60px;
+            text-align: center;
+            padding: 8px;
+        }
+
+        .restricciones-section {
+            margin-bottom: 30px;
+        }
+
+        .restricciones-section h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .restriccion {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+
+        .restriccion-inputs {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .restriccion-label {
+            font-weight: 600;
+            color: #667eea;
+            min-width: 40px;
+        }
+
+        .tipo-select {
+            width: 70px;
+            text-align: center;
+        }
+
+        .valor-derecho {
+            width: 100px;
+        }
+
+        .btn-resolver {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-bottom: 20px;
+        }
+
+        .btn-resolver:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-resolver:active {
+            transform: translateY(0);
+        }
+
+        .error {
+            background: #fee;
+            border: 2px solid #fcc;
+            color: #c33;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        .resultado {
+            background: linear-gradient(135deg, #d4fc79 0%, #96e6a1 100%);
+            padding: 30px;
+            border-radius: 10px;
+            display: none;
+            border: 3px solid #4caf50;
+        }
+
+        .resultado.show {
+            display: block;
+        }
+
+        .resultado h3 {
+            color: #2e7d32;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        .variable-result {
+            background: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .variable-result .var-name {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .variable-result .var-value {
+            color: #2e7d32;
+            font-weight: 700;
+        }
+
+        .valor-optimo {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 3px solid #4caf50;
+            text-align: center;
+        }
+
+        .valor-optimo-label {
+            font-size: 1.2em;
+            color: #2e7d32;
+            font-weight: 600;
+        }
+
+        .valor-optimo-value {
+            font-size: 2em;
+            color: #1b5e20;
+            font-weight: 700;
+            margin-top: 10px;
+        }
+
+        .instrucciones {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 30px;
+        }
+
+        .instrucciones h3 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .instrucciones ul {
+            color: #666;
+            line-height: 1.8;
+            padding-left: 20px;
+        }
+
+        .instrucciones li {
+            margin-bottom: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>
+            <span>📊</span>
+            Método Simplex
+        </h1>
+        <p class="subtitle">Resuelve problemas de programación lineal</p>
+
+        <div class="config-section">
+            <div class="form-group">
+                <label for="tipoProblema">Tipo de Problema</label>
+                <select id="tipoProblema">
+                    <option value="max">Maximizar</option>
+                    <option value="min">Minimizar</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="numVariables">Número de Variables</label>
+                <input type="number" id="numVariables" value="2" min="1">
+            </div>
+            <div class="form-group">
+                <label for="numRestricciones">Número de Restricciones</label>
+                <input type="number" id="numRestricciones" value="2" min="1">
+            </div>
+        </div>
+
+        <div class="objetivo-section">
+            <h2 id="objetivoTitulo">Función Objetivo (Maximizar)</h2>
+            <div class="objetivo-inputs" id="objetivoInputs">
+            </div>
+        </div>
+
+        <div class="restricciones-section">
+            <h2>Sujeto a:</h2>
+            <div id="restriccionesContainer">
+            </div>
+        </div>
+
+        <button class="btn-resolver" onclick="resolverSimplex()">
+            Resolver con Método Simplex
+        </button>
+
+        <div class="error" id="errorMsg"></div>
+
+        <div class="resultado" id="resultado">
+            <h3>Solución Óptima</h3>
+            <div id="variablesResultado"></div>
+            <div class="valor-optimo">
+                <div class="valor-optimo-label">Valor Óptimo de Z =</div>
+                <div class="valor-optimo-value" id="valorOptimo">0</div>
+            </div>
+        </div>
+
+        <div class="instrucciones">
+            <h3>Instrucciones:</h3>
+            <ul>
+                <li>Ingresa el número de variables y restricciones que necesites</li>
+                <li>Define los coeficientes de la función objetivo con sus operadores (+, -, ×, ÷)</li>
+                <li>Establece las restricciones con sus coeficientes, operadores y tipo (≤, ≥, =)</li>
+                <li>Todas las variables son no negativas</li>
+                <li>Los valores del lado derecho deben ser no negativos</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        var numVariables = 2;
+        var numRestricciones = 2;
+        var tipoProblema = 'max';
+
+        function inicializar() {
+            document.getElementById('numVariables').addEventListener('input', actualizarNumVariables);
+            document.getElementById('numRestricciones').addEventListener('input', actualizarNumRestricciones);
+            document.getElementById('tipoProblema').addEventListener('change', actualizarTipoProblema);
+            
+            generarObjetivo();
+            generarRestricciones();
+        }
+
+        function actualizarTipoProblema() {
+            tipoProblema = document.getElementById('tipoProblema').value;
+            var texto = tipoProblema === 'max' ? 'Maximizar' : 'Minimizar';
+            document.getElementById('objetivoTitulo').textContent = 'Función Objetivo (' + texto + ')';
+        }
+
+        function actualizarNumVariables() {
+            var valor = parseInt(document.getElementById('numVariables').value);
+            if (valor && valor > 0) {
+                numVariables = valor;
+                generarObjetivo();
+                generarRestricciones();
+            }
+        }
+
+        function actualizarNumRestricciones() {
+            var valor = parseInt(document.getElementById('numRestricciones').value);
+            if (valor && valor > 0) {
+                numRestricciones = valor;
+                generarRestricciones();
+            }
+        }
+
+        function generarObjetivo() {
+            var container = document.getElementById('objetivoInputs');
+            var html = '<span>Z =</span>';
+            
+            for (var i = 0; i < numVariables; i++) {
+                if (i > 0) {
+                    html += '<select class="op-select" id="op_obj_' + i + '">';
+                    html += '<option value="+">+</option>';
+                    html += '<option value="-">-</option>';
+                    html += '<option value="*">×</option>';
+                    html += '<option value="/">÷</option>';
+                    html += '</select>';
+                }
+                html += '<input type="number" step="any" class="coef-input" id="obj_' + i + '" value="0">';
+                html += '<span>x<sub>' + (i + 1) + '</sub></span>';
+            }
+            
+            container.innerHTML = html;
+        }
+
+        function generarRestricciones() {
+            var container = document.getElementById('restriccionesContainer');
+            var html = '';
+            
+            for (var r = 0; r < numRestricciones; r++) {
+                html += '<div class="restriccion"><div class="restriccion-inputs">';
+                html += '<span class="restriccion-label">R' + (r + 1) + ':</span>';
+                
+                for (var v = 0; v < numVariables; v++) {
+                    if (v > 0) {
+                        html += '<select class="op-select" id="op_rest_' + r + '_' + v + '">';
+                        html += '<option value="+">+</option>';
+                        html += '<option value="-">-</option>';
+                        html += '<option value="*">×</option>';
+                        html += '<option value="/">÷</option>';
+                        html += '</select>';
+                    }
+                    html += '<input type="number" step="any" class="coef-input" id="rest_' + r + '_' + v + '" value="0">';
+                    html += '<span>x<sub>' + (v + 1) + '</sub></span>';
+                }
+                
+                html += '<select class="tipo-select" id="tipo_' + r + '">';
+                html += '<option value="<=">≤</option>';
+                html += '<option value=">=">≥</option>';
+                html += '<option value="=">=</option>';
+                html += '</select>';
+                html += '<input type="number" step="any" class="valor-derecho" id="val_' + r + '" value="0">';
+                html += '</div></div>';
+            }
+            
+            container.innerHTML = html;
+        }
+
+        function mostrarError(mensaje) {
+            var errorDiv = document.getElementById('errorMsg');
+            errorDiv.textContent = mensaje;
+            errorDiv.classList.add('show');
+            document.getElementById('resultado').classList.remove('show');
+        }
+
+        function ocultarError() {
+            document.getElementById('errorMsg').classList.remove('show');
+        }
+
+        function mostrarResultado(solucion) {
+            ocultarError();
+            
+            var variablesDiv = document.getElementById('variablesResultado');
+            var html = '';
+            
+            for (var i = 0; i < solucion.variables.length; i++) {
+                html += '<div class="variable-result">';
+                html += '<span class="var-name">x<sub>' + (i + 1) + '</sub> =</span>';
+                html += '<span class="var-value">' + solucion.variables[i].toFixed(4) + '</span>';
+                html += '</div>';
+            }
+            
+            variablesDiv.innerHTML = html;
+            document.getElementById('valorOptimo').textContent = solucion.valorOptimo.toFixed(4);
+            document.getElementById('resultado').classList.add('show');
+        }
+
+        function aplicarOperador(valor1, operador, valor2) {
+            switch(operador) {
+                case '+': return valor1 + valor2;
+                case '-': return valor1 - valor2;
+                case '*': return valor1 * valor2;
+                case '/': return valor2 !== 0 ? valor1 / valor2 : valor1;
+                default: return valor1 + valor2;
+            }
+        }
+
+        function resolverSimplex() {
+            try {
+                ocultarError();
+                
+                var objCoefs = [];
+                var primerValor = parseFloat(document.getElementById('obj_0').value) || 0;
+                objCoefs.push(primerValor);
+                
+                for (var i = 1; i < numVariables; i++) {
+                    var operador = document.getElementById('op_obj_' + i).value;
+                    var valor = parseFloat(document.getElementById('obj_' + i).value) || 0;
+                    
+                    if (operador === '-') {
+                        objCoefs.push(-valor);
+                    } else if (operador === '*' || operador === '/') {
+                        mostrarError('Use solo suma (+) y resta (-) en la función objetivo. Multiplicación y división no son soportadas en programación lineal estándar.');
+                        return;
+                    } else {
+                        objCoefs.push(valor);
+                    }
+                }
+                
+                var restricciones = [];
+                for (var r = 0; r < numRestricciones; r++) {
+                    var coeficientes = [];
+                    var primerCoef = parseFloat(document.getElementById('rest_' + r + '_0').value) || 0;
+                    coeficientes.push(primerCoef);
+                    
+                    for (var v = 1; v < numVariables; v++) {
+                        var operador = document.getElementById('op_rest_' + r + '_' + v).value;
+                        var valor = parseFloat(document.getElementById('rest_' + r + '_' + v).value) || 0;
+                        
+                        if (operador === '-') {
+                            coeficientes.push(-valor);
+                        } else if (operador === '*' || operador === '/') {
+                            mostrarError('Use solo suma (+) y resta (-) en las restricciones. Multiplicación y división no son soportadas en programación lineal estándar.');
+                            return;
+                        } else {
+                            coeficientes.push(valor);
+                        }
+                    }
+                    
+                    var tipo = document.getElementById('tipo_' + r).value;
+                    var valorDerecho = parseFloat(document.getElementById('val_' + r).value) || 0;
+                    
+                    if (valorDerecho < 0) {
+                        mostrarError('La restricción ' + (r + 1) + ' tiene un valor derecho negativo.');
+                        return;
+                    }
+                    
+                    restricciones.push({ coeficientes: coeficientes, tipo: tipo, valorDerecho: valorDerecho });
+                }
+                
+                var tableau = construirTableau(objCoefs, restricciones, tipoProblema);
+                
+                var maxIteraciones = 1000;
+                var iteracion = 0;
+                
+                while (iteracion < maxIteraciones) {
+                    var colPivote = encontrarColumnaPivote(tableau);
+                    
+                    if (colPivote === -1) {
+                        var solucion = extraerSolucion(tableau, numVariables, tipoProblema);
+                        mostrarResultado(solucion);
+                        return;
+                    }
+                    
+                    var filaPivote = encontrarFilaPivote(tableau, colPivote);
+                    
+                    if (filaPivote === -1) {
+                        mostrarError('El problema es no acotado.');
+                        return;
+                    }
+                    
+                    realizarPivote(tableau, filaPivote, colPivote);
+                    iteracion++;
+                }
+                
+                mostrarError('Se alcanzó el máximo de iteraciones.');
+                
+            } catch (err) {
+                mostrarError('Error al resolver: ' + err.message);
+            }
+        }
+
+        function construirTableau(objCoefs, restData, tipo) {
+            var numVars = objCoefs.length;
+            var numRest = restData.length;
+            var numSlack = 0;
+            var numArtificial = 0;
+            
+            for (var i = 0; i < restData.length; i++) {
+                if (restData[i].tipo !== '=') numSlack++;
+                if (restData[i].tipo === '>=' || restData[i].tipo === '=') numArtificial++;
+            }
+            
+            var numColumnas = numVars + numSlack + numArtificial + 1;
+            var tableau = [];
+            
+            for (var i = 0; i < numRest + 1; i++) {
+                tableau[i] = [];
+                for (var j = 0; j < numColumnas; j++) {
+                    tableau[i][j] = 0;
+                }
+            }
+            
+            for (var i = 0; i < numVars; i++) {
+                tableau[numRest][i] = tipo === 'max' ? -objCoefs[i] : objCoefs[i];
+            }
+            
+            var slackIndex = numVars;
+            var artificialIndex = numVars + numSlack;
+            
+            for (var i = 0; i < numRest; i++) {
+                for (var j = 0; j < numVars; j++) {
+                    tableau[i][j] = restData[i].coeficientes[j];
+                }
+                
+                if (restData[i].tipo === '<=') {
+                    tableau[i][slackIndex] = 1;
+                    slackIndex++;
+                } else if (restData[i].tipo === '>=') {
+                    tableau[i][slackIndex] = -1;
+                    tableau[i][artificialIndex] = 1;
+                    slackIndex++;
+                    artificialIndex++;
+                } else if (restData[i].tipo === '=') {
+                    tableau[i][artificialIndex] = 1;
+                    artificialIndex++;
+                }
+                
+                tableau[i][numColumnas - 1] = restData[i].valorDerecho;
+            }
+            
+            return tableau;
+        }
+
+        function encontrarColumnaPivote(tableau) {
+            var filaObjetivo = tableau[tableau.length - 1];
+            var colPivote = -1;
+            var valorMin = 0;
+            
+            for (var j = 0; j < filaObjetivo.length - 1; j++) {
+                if (filaObjetivo[j] < valorMin) {
+                    valorMin = filaObjetivo[j];
+                    colPivote = j;
+                }
+            }
+            
+            return colPivote;
+        }
+
+        function encontrarFilaPivote(tableau, colPivote) {
+            var filaPivote = -1;
+            var razonMin = Infinity;
+            
+            for (var i = 0; i < tableau.length - 1; i++) {
+                if (tableau[i][colPivote] > 0) {
+                    var razon = tableau[i][tableau[i].length - 1] / tableau[i][colPivote];
+                    if (razon < razonMin && razon >= 0) {
+                        razonMin = razon;
+                        filaPivote = i;
+                    }
+                }
+            }
+            
+            return filaPivote;
+        }
+
+        function realizarPivote(tableau, filaPivote, colPivote) {
+            var pivote = tableau[filaPivote][colPivote];
+            
+            for (var j = 0; j < tableau[filaPivote].length; j++) {
+                tableau[filaPivote][j] /= pivote;
+            }
+            
+            for (var i = 0; i < tableau.length; i++) {
+                if (i !== filaPivote) {
+                    var factor = tableau[i][colPivote];
+                    for (var j = 0; j < tableau[i].length; j++) {
+                        tableau[i][j] -= factor * tableau[filaPivote][j];
+                    }
+                }
+            }
+        }
+
+        function extraerSolucion(tableau, numVars, tipo) {
+            var numFilas = tableau.length - 1;
+            var numColumnas = tableau[0].length - 1;
+            var solucion = [];
+            
+            for (var i = 0; i < numVars; i++) {
+                solucion[i] = 0;
+            }
+            
+            for (var j = 0; j < numVars; j++) {
+                var countOnes = 0;
+                var filaOne = -1;
+                
+                for (var i = 0; i < numFilas; i++) {
+                    if (Math.abs(tableau[i][j] - 1) < 1e-6) {
+                        countOnes++;
+                        filaOne = i;
+                    } else if (Math.abs(tableau[i][j]) > 1e-6) {
+                        countOnes = 2;
+                        break;
+                    }
+                }
+                
+                if (countOnes === 1) {
+                    solucion[j] = tableau[filaOne][numColumnas];
+                }
+            }
+            
+            var valorZ = tableau[numFilas][numColumnas];
+            var valorOptimo = tipo === 'max' ? valorZ : -valorZ;
+            
+            return {
+                variables: solucion,
+                valorOptimo: valorOptimo
+            };
+        }
+
+        window.onload = inicializar;
+    </script>
+</body>
+</html>
